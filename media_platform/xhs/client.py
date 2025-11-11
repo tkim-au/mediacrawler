@@ -1,12 +1,12 @@
-# 声明：本代码仅供学习和研究目的使用。使用者应遵守以下原则：
-# 1. 不得用于任何商业用途。
-# 2. 使用时应遵守目标平台的使用条款和robots.txt规则。
-# 3. 不得进行大规模爬取或对平台造成运营干扰。
-# 4. 应合理控制请求频率，避免给目标平台带来不必要的负担。
-# 5. 不得用于任何非法或不当的用途。
+# Disclaimer: This code is for learning and research purposes only. Users must comply with the following principles:
+# 1. Not for any commercial use.
+# 2. Must comply with the target platform's terms of use and robots.txt rules when using.
+# 3. Must not perform large-scale crawling or cause operational disruption to the platform.
+# 4. Must reasonably control request frequency to avoid unnecessary burden on the target platform.
+# 5. Must not be used for any illegal or improper purposes.
 #
-# 详细许可条款请参阅项目根目录下的LICENSE文件。
-# 使用本代码即表示您同意遵守上述原则和LICENSE中的所有条款。
+# For detailed license terms, please refer to the LICENSE file in the project root directory.
+# Using this code indicates that you agree to comply with the above principles and all terms in the LICENSE.
 
 import asyncio
 import json
@@ -34,7 +34,7 @@ class XiaoHongShuClient(AbstractApiClient):
 
     def __init__(
         self,
-        timeout=60,  # 若开启爬取媒体选项，xhs 的长视频需要更久的超时时间
+        timeout=60,  # If media crawling is enabled, xhs long videos require longer timeout
         proxy=None,
         *,
         headers: Dict[str, str],
@@ -46,44 +46,44 @@ class XiaoHongShuClient(AbstractApiClient):
         self.headers = headers
         self._host = "https://edith.xiaohongshu.com"
         self._domain = "https://www.xiaohongshu.com"
-        self.IP_ERROR_STR = "网络连接异常，请检查网络设置或重启试试"
+        self.IP_ERROR_STR = "网络连接异常，请检查网络设置或重启试试"  # Network connection异常, please check network settings or restart
         self.IP_ERROR_CODE = 300012
-        self.NOTE_ABNORMAL_STR = "笔记状态异常，请稍后查看"
+        self.NOTE_ABNORMAL_STR = "笔记状态异常，请稍后查看"  # Note status异常, please check later
         self.NOTE_ABNORMAL_CODE = -510001
         self.playwright_page = playwright_page
         self.cookie_dict = cookie_dict
         self._extractor = XiaoHongShuExtractor()
-        # 初始化 xhshow 客户端用于签名生成
+        # Initialize xhshow client for signature generation
         self._xhshow_client = Xhshow()
 
     async def _pre_headers(self, url: str, data=None) -> Dict:
         """
-        请求头参数签名，使用 xhshow 库生成签名
+        Request header parameter signature, using xhshow library to generate signature
         Args:
-            url: 完整的 URI（GET 请求包含查询参数）
-            data: POST 请求的请求体数据
+            url: Complete URI (GET request includes query parameters)
+            data: POST request body data
 
         Returns:
 
         """
-        # 获取 a1 cookie 值
+        # Get a1 cookie value
         a1_value = self.cookie_dict.get("a1", "")
 
-        # 根据请求类型使用不同的签名方法
+        # Use different signature methods based on request type
         if data is None:
-            # GET 请求：从 url 中提取参数
+            # GET request: extract parameters from url
             from urllib.parse import urlparse, parse_qs
             parsed = urlparse(url)
             params = {k: v[0] if len(v) == 1 else v for k, v in parse_qs(parsed.query).items()}
-            # 使用完整的 URL（包含 host）
+            # Use full URL (including host)
             full_url = f"{self._host}{url}"
             x_s = self._xhshow_client.sign_xs_get(uri=full_url, a1_value=a1_value, params=params)
         else:
-            # POST 请求：使用 data 作为 payload
+            # POST request: use data as payload
             full_url = f"{self._host}{url}"
             x_s = self._xhshow_client.sign_xs_post(uri=full_url, a1_value=a1_value, payload=data)
 
-        # 尝试获取 b1 值（从 localStorage），如果获取失败则使用空字符串
+        # Try to get b1 value (from localStorage), use empty string if failed
         b1_value = ""
         try:
             if self.playwright_page:
@@ -92,12 +92,12 @@ class XiaoHongShuClient(AbstractApiClient):
         except Exception as e:
             utils.logger.warning(f"[XiaoHongShuClient._pre_headers] Failed to get b1 from localStorage: {e}, using empty string")
 
-        # 使用 sign 函数生成其他签名头
+        # Use sign function to generate other signature headers
         signs = sign(
             a1=a1_value,
             b1=b1_value,
             x_s=x_s,
-            x_t=str(int(time.time() * 1000)),  # x-t 使用毫秒时间戳
+            x_t=str(int(time.time() * 1000)),  # x-t uses millisecond timestamp
         )
 
         headers = {
@@ -112,11 +112,11 @@ class XiaoHongShuClient(AbstractApiClient):
     @retry(stop=stop_after_attempt(3), wait=wait_fixed(1))
     async def request(self, method, url, **kwargs) -> Union[str, Any]:
         """
-        封装httpx的公共请求方法，对请求响应做一些处理
+        Encapsulate httpx common request method, process request response
         Args:
-            method: 请求方法
-            url: 请求的URL
-            **kwargs: 其他请求参数，例如请求头、请求体等
+            method: Request method
+            url: Request URL
+            **kwargs: Other request parameters, such as request headers, request body, etc.
 
         Returns:
 
@@ -130,7 +130,7 @@ class XiaoHongShuClient(AbstractApiClient):
             # someday someone maybe will bypass captcha
             verify_type = response.headers["Verifytype"]
             verify_uuid = response.headers["Verifyuuid"]
-            msg = f"出现验证码，请求失败，Verifytype: {verify_type}，Verifyuuid: {verify_uuid}, Response: {response}"
+            msg = f"Captcha appeared, request failed, Verifytype: {verify_type}, Verifyuuid: {verify_uuid}, Response: {response}"
             utils.logger.error(msg)
             raise Exception(msg)
 
@@ -147,10 +147,10 @@ class XiaoHongShuClient(AbstractApiClient):
 
     async def get(self, uri: str, params=None) -> Dict:
         """
-        GET请求，对请求头签名
+        GET request, sign request headers
         Args:
-            uri: 请求路由
-            params: 请求参数
+            uri: Request route
+            params: Request parameters
 
         Returns:
 
@@ -165,10 +165,10 @@ class XiaoHongShuClient(AbstractApiClient):
 
     async def post(self, uri: str, data: dict, **kwargs) -> Dict:
         """
-        POST请求，对请求头签名
+        POST request, sign request headers
         Args:
-            uri: 请求路由
-            data: 请求体参数
+            uri: Request route
+            data: Request body parameters
 
         Returns:
 
@@ -200,12 +200,12 @@ class XiaoHongShuClient(AbstractApiClient):
             ) as exc:  # some wrong when call httpx.request method, such as connection error, client error, server error or response status code is not 2xx
                 utils.logger.error(
                     f"[XiaoHongShuClient.get_aweme_media] {exc.__class__.__name__} for {exc.request.url} - {exc}"
-                )  # 保留原始异常类型名称，以便开发者调试
+                )  # Preserve original exception type name for developer debugging
                 return None
 
     async def pong(self) -> bool:
         """
-        用于检查登录态是否失效了
+        Used to check if login state has expired
         Returns:
 
         """
@@ -225,9 +225,9 @@ class XiaoHongShuClient(AbstractApiClient):
 
     async def update_cookies(self, browser_context: BrowserContext):
         """
-        API客户端提供的更新cookies方法，一般情况下登录成功后会调用此方法
+        API client provided method to update cookies, generally called after successful login
         Args:
-            browser_context: 浏览器上下文对象
+            browser_context: Browser context object
 
         Returns:
 
@@ -246,13 +246,13 @@ class XiaoHongShuClient(AbstractApiClient):
         note_type: SearchNoteType = SearchNoteType.ALL,
     ) -> Dict:
         """
-        根据关键词搜索笔记
+        Search notes by keyword
         Args:
-            keyword: 关键词参数
-            page: 分页第几页
-            page_size: 分页数据长度
-            sort: 搜索结果排序指定
-            note_type: 搜索的笔记类型
+            keyword: Keyword parameter
+            page: Page number for pagination
+            page_size: Pagination data length
+            sort: Search result sorting specification
+            note_type: Note type to search
 
         Returns:
 
@@ -275,11 +275,11 @@ class XiaoHongShuClient(AbstractApiClient):
         xsec_token: str,
     ) -> Dict:
         """
-        获取笔记详情API
+        Get note details API
         Args:
-            note_id:笔记ID
-            xsec_source: 渠道来源
-            xsec_token: 搜索关键字之后返回的比较列表中返回的token
+            note_id: Note ID
+            xsec_source: Channel source
+            xsec_token: Token returned in the comparison list after searching keywords
 
         Returns:
 
@@ -299,7 +299,7 @@ class XiaoHongShuClient(AbstractApiClient):
         if res and res.get("items"):
             res_dict: Dict = res["items"][0]["note_card"]
             return res_dict
-        # 爬取频繁了可能会出现有的笔记能有结果有的没有
+        # When crawling frequently, some notes may have results while others may not
         utils.logger.error(
             f"[XiaoHongShuClient.get_note_by_id] get note id:{note_id} empty and res:{res}"
         )
@@ -312,11 +312,11 @@ class XiaoHongShuClient(AbstractApiClient):
         cursor: str = "",
     ) -> Dict:
         """
-        获取一级评论的API
+        Get first-level comments API
         Args:
-            note_id: 笔记ID
-            xsec_token: 验证token
-            cursor: 分页游标
+            note_id: Note ID
+            xsec_token: Verification token
+            cursor: Pagination cursor
 
         Returns:
 
@@ -340,13 +340,13 @@ class XiaoHongShuClient(AbstractApiClient):
         cursor: str = "",
     ):
         """
-        获取指定父评论下的子评论的API
+        Get sub-comments under specified parent comment API
         Args:
-            note_id: 子评论的帖子ID
-            root_comment_id: 根评论ID
-            xsec_token: 验证token
-            num: 分页数量
-            cursor: 分页游标
+            note_id: Post ID of sub-comment
+            root_comment_id: Root comment ID
+            xsec_token: Verification token
+            num: Pagination count
+            cursor: Pagination cursor
 
         Returns:
 
@@ -372,13 +372,13 @@ class XiaoHongShuClient(AbstractApiClient):
         max_count: int = 10,
     ) -> List[Dict]:
         """
-        获取指定笔记下的所有一级评论，该方法会一直查找一个帖子下的所有评论信息
+        Get all first-level comments under specified note, this method will continuously search for all comment information under a post
         Args:
-            note_id: 笔记ID
-            xsec_token: 验证token
-            crawl_interval: 爬取一次笔记的延迟单位（秒）
-            callback: 一次笔记爬取结束后
-            max_count: 一次笔记爬取的最大评论数量
+            note_id: Note ID
+            xsec_token: Verification token
+            crawl_interval: Delay unit for crawling one note (seconds)
+            callback: Called after one note crawl ends
+            max_count: Maximum number of comments to crawl for one note
         Returns:
 
         """
@@ -420,12 +420,12 @@ class XiaoHongShuClient(AbstractApiClient):
         callback: Optional[Callable] = None,
     ) -> List[Dict]:
         """
-        获取指定一级评论下的所有二级评论, 该方法会一直查找一级评论下的所有二级评论信息
+        Get all second-level comments under specified first-level comment, this method will continuously search for all second-level comment information under first-level comments
         Args:
-            comments: 评论列表
-            xsec_token: 验证token
-            crawl_interval: 爬取一次评论的延迟单位（秒）
-            callback: 一次评论爬取结束后
+            comments: Comment list
+            xsec_token: Verification token
+            crawl_interval: Delay unit for crawling one comment (seconds)
+            callback: Called after one comment crawl ends
 
         Returns:
 
@@ -482,18 +482,18 @@ class XiaoHongShuClient(AbstractApiClient):
         self, user_id: str, xsec_token: str = "", xsec_source: str = ""
     ) -> Dict:
         """
-        通过解析网页版的用户主页HTML，获取用户个人简要信息
-        PC端用户主页的网页存在window.__INITIAL_STATE__这个变量上的，解析它即可
+        Get user personal brief information by parsing the web version user homepage HTML
+        The PC user homepage webpage has window.__INITIAL_STATE__ variable, parse it
 
         Args:
-            user_id: 用户ID
-            xsec_token: 验证token (可选,如果URL中包含此参数则传入)
-            xsec_source: 渠道来源 (可选,如果URL中包含此参数则传入)
+            user_id: User ID
+            xsec_token: Verification token (optional, pass if URL contains this parameter)
+            xsec_source: Channel source (optional, pass if URL contains this parameter)
 
         Returns:
-            Dict: 创作者信息
+            Dict: Creator information
         """
-        # 构建URI,如果有xsec参数则添加到URL中
+        # Build URI, add xsec parameters to URL if available
         uri = f"/user/profile/{user_id}"
         if xsec_token and xsec_source:
             uri = f"{uri}?xsec_token={xsec_token}&xsec_source={xsec_source}"
@@ -512,13 +512,13 @@ class XiaoHongShuClient(AbstractApiClient):
         xsec_source: str = "pc_feed",
     ) -> Dict:
         """
-        获取博主的笔记
+        Get creator's notes
         Args:
-            creator: 博主ID
-            cursor: 上一页最后一条笔记的ID
-            page_size: 分页数据长度
-            xsec_token: 验证token
-            xsec_source: 渠道来源
+            creator: Creator ID
+            cursor: ID of the last note on the previous page
+            page_size: Pagination data length
+            xsec_token: Verification token
+            xsec_source: Channel source
 
         Returns:
 
@@ -535,13 +535,13 @@ class XiaoHongShuClient(AbstractApiClient):
         xsec_source: str = "pc_feed",
     ) -> List[Dict]:
         """
-        获取指定用户下的所有发过的帖子，该方法会一直查找一个用户下的所有帖子信息
+        Get all posts published by specified user, this method will continuously search for all post information under a user
         Args:
-            user_id: 用户ID
-            crawl_interval: 爬取一次的延迟单位（秒）
-            callback: 一次分页爬取结束后的更新回调函数
-            xsec_token: 验证token
-            xsec_source: 渠道来源
+            user_id: User ID
+            crawl_interval: Delay unit for one crawl (seconds)
+            callback: Update callback function called after one pagination crawl ends
+            xsec_token: Verification token
+            xsec_source: Channel source
 
         Returns:
 
@@ -588,9 +588,9 @@ class XiaoHongShuClient(AbstractApiClient):
 
     async def get_note_short_url(self, note_id: str) -> Dict:
         """
-        获取笔记的短链接
+        Get note short URL
         Args:
-            note_id: 笔记ID
+            note_id: Note ID
 
         Returns:
 
@@ -608,7 +608,7 @@ class XiaoHongShuClient(AbstractApiClient):
         enable_cookie: bool = False,
     ) -> Optional[Dict]:
         """
-        通过解析网页版的笔记详情页HTML，获取笔记详情, 该接口可能会出现失败的情况，这里尝试重试3次
+        Get note details by parsing the web version note detail page HTML, this interface may fail, retry 3 times here
         copy from https://github.com/ReaJason/xhs/blob/eb1c5a0213f6fbb592f0a2897ee552847c69ea2d/xhs/core.py#L217-L259
         thanks for ReaJason
         Args:

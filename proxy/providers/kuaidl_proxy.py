@@ -1,18 +1,18 @@
-# 声明：本代码仅供学习和研究目的使用。使用者应遵守以下原则：  
-# 1. 不得用于任何商业用途。  
-# 2. 使用时应遵守目标平台的使用条款和robots.txt规则。  
-# 3. 不得进行大规模爬取或对平台造成运营干扰。  
-# 4. 应合理控制请求频率，避免给目标平台带来不必要的负担。   
-# 5. 不得用于任何非法或不当的用途。
-#   
-# 详细许可条款请参阅项目根目录下的LICENSE文件。  
-# 使用本代码即表示您同意遵守上述原则和LICENSE中的所有条款。  
+# Disclaimer: This code is for learning and research purposes only. Users must comply with the following principles:
+# 1. Not for any commercial use.
+# 2. Must comply with the target platform's terms of use and robots.txt rules when using.
+# 3. Must not perform large-scale crawling or cause operational disruption to the platform.
+# 4. Must reasonably control request frequency to avoid unnecessary burden on the target platform.
+# 5. Must not be used for any illegal or improper purposes.
+#
+# For detailed license terms, please refer to the LICENSE file in the project root directory.
+# Using this code indicates that you agree to comply with the above principles and all terms in the LICENSE.
 
 
 # -*- coding: utf-8 -*-
 # @Author  : relakkes@gmail.com
 # @Time    : 2024/4/5 09:43
-# @Desc    : 快代理HTTP实现，官方文档：https://www.kuaidaili.com/?ref=ldwkjqipvz6c
+# @Desc    : Kuaidaili HTTP implementation, official documentation: https://www.kuaidaili.com/?ref=ldwkjqipvz6c
 import os
 import re
 from typing import Dict, List
@@ -27,13 +27,13 @@ from tools import utils
 
 class KuaidailiProxyModel(BaseModel):
     ip: str = Field("ip")
-    port: int = Field("端口")
-    expire_ts: int = Field("过期时间")
+    port: int = Field("port")
+    expire_ts: int = Field("expiration time")
 
 
 def parse_kuaidaili_proxy(proxy_info: str) -> KuaidailiProxyModel:
     """
-    解析快代理的IP信息
+    Parse Kuaidaili IP information
     Args:
         proxy_info:
 
@@ -82,7 +82,7 @@ class KuaiDaiLiProxy(ProxyProvider):
 
     async def get_proxy(self, num: int) -> List[IpInfoModel]:
         """
-        快代理实现
+        Kuaidaili implementation
         Args:
             num:
 
@@ -91,12 +91,12 @@ class KuaiDaiLiProxy(ProxyProvider):
         """
         uri = "/api/getdps/"
 
-        # 优先从缓存中拿 IP
+        # Prefer to get IP from cache
         ip_cache_list = self.ip_cache.load_all_ip(proxy_brand_name=self.proxy_brand_name)
         if len(ip_cache_list) >= num:
             return ip_cache_list[:num]
 
-        # 如果缓存中的数量不够，从IP代理商获取补上，再存入缓存中
+        # If cache doesn't have enough, get from IP provider to supplement, then store in cache
         need_get_count = num - len(ip_cache_list)
         self.params.update({"num": need_get_count})
 
@@ -133,13 +133,13 @@ class KuaiDaiLiProxy(ProxyProvider):
 
 def new_kuai_daili_proxy() -> KuaiDaiLiProxy:
     """
-    构造快代理HTTP实例
+    Construct Kuaidaili HTTP instance
     Returns:
 
     """
     return KuaiDaiLiProxy(
-        kdl_secret_id=os.getenv("kdl_secret_id", "你的快代理secert_id"),
-        kdl_signature=os.getenv("kdl_signature", "你的快代理签名"),
-        kdl_user_name=os.getenv("kdl_user_name", "你的快代理用户名"),
-        kdl_user_pwd=os.getenv("kdl_user_pwd", "你的快代理密码"),
+        kdl_secret_id=os.getenv("kdl_secret_id", "你的快代理secert_id"),  # Your Kuaidaili secret_id
+        kdl_signature=os.getenv("kdl_signature", "你的快代理签名"),  # Your Kuaidaili signature
+        kdl_user_name=os.getenv("kdl_user_name", "你的快代理用户名"),  # Your Kuaidaili username
+        kdl_user_pwd=os.getenv("kdl_user_pwd", "你的快代理密码"),  # Your Kuaidaili password
     )

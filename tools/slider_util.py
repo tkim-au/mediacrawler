@@ -1,18 +1,18 @@
-# 声明：本代码仅供学习和研究目的使用。使用者应遵守以下原则：  
-# 1. 不得用于任何商业用途。  
-# 2. 使用时应遵守目标平台的使用条款和robots.txt规则。  
-# 3. 不得进行大规模爬取或对平台造成运营干扰。  
-# 4. 应合理控制请求频率，避免给目标平台带来不必要的负担。   
-# 5. 不得用于任何非法或不当的用途。
-#   
-# 详细许可条款请参阅项目根目录下的LICENSE文件。  
-# 使用本代码即表示您同意遵守上述原则和LICENSE中的所有条款。  
+# Disclaimer: This code is for learning and research purposes only. Users must comply with the following principles:
+# 1. Not for any commercial use.
+# 2. Must comply with the target platform's terms of use and robots.txt rules when using.
+# 3. Must not perform large-scale crawling or cause operational disruption to the platform.
+# 4. Must reasonably control request frequency to avoid unnecessary burden on the target platform.
+# 5. Must not be used for any illegal or improper purposes.
+#
+# For detailed license terms, please refer to the LICENSE file in the project root directory.
+# Using this code indicates that you agree to comply with the above principles and all terms in the LICENSE.
 
 
 # -*- coding: utf-8 -*-
 # @Author  : relakkes@gmail.com
 # @Time    : 2023/12/2 12:55
-# @Desc    : 滑块相关的工具包
+# @Desc    : Slider-related utility package
 import os
 from typing import List
 from urllib.parse import urlparse
@@ -29,8 +29,8 @@ class Slide:
     """
     def __init__(self, gap, bg, gap_size=None, bg_size=None, out=None):
         """
-        :param gap: 缺口图片链接或者url
-        :param bg: 带缺口的图片链接或者url
+        :param gap: Gap image link or url
+        :param bg: Background image with gap link or url
         """
         self.img_dir = os.path.join(os.getcwd(), 'temp_image')
         if not os.path.exists(self.img_dir):
@@ -67,13 +67,13 @@ class Slide:
                 cv2.imwrite(img_path, image)
                 return img_path
             else:
-                raise Exception(f"保存{img_type}图片失败")
+                raise Exception(f"Failed to save {img_type} image")
         else:
             return img
 
     @staticmethod
     def clear_white(img):
-        """清除图片的空白区域，这里主要清除滑块的空白"""
+        """Clear white areas of the image, mainly clears slider whitespace"""
         img = cv2.imread(img)
         rows, cols, channel = img.shape
         min_x = 255
