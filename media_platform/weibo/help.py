@@ -19,7 +19,7 @@ from typing import Dict, List
 
 def filter_search_result_card(card_list: List[Dict]) -> List[Dict]:
     """
-    过滤微博搜索的结果，只保留card_type为9类型的数据
+    Filter Weibo search results, only keep data with card_type 9
     :param card_list:
     :return:
     """

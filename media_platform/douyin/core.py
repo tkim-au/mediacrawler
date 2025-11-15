@@ -55,9 +55,9 @@ class DouYinCrawler(AbstractCrawler):
             playwright_proxy_format, httpx_proxy_format = utils.format_proxy_info(ip_proxy_info)
 
         async with async_playwright() as playwright:
-            # 根据配置选择启动模式
+            # Choose launch mode based on configuration
             if config.ENABLE_CDP_MODE:
-                utils.logger.info("[DouYinCrawler] 使用CDP模式启动浏览器")
+                utils.logger.info("[DouYinCrawler] Using CDP mode to launch browser")
                 self.browser_context = await self.launch_browser_with_cdp(
                     playwright,
                     playwright_proxy_format,
@@ -65,7 +65,7 @@ class DouYinCrawler(AbstractCrawler):
                     headless=config.CDP_HEADLESS,
                 )
             else:
-                utils.logger.info("[DouYinCrawler] 使用标准模式启动浏览器")
+                utils.logger.info("[DouYinCrawler] Using standard mode to launch browser")
                 # Launch a browser context.
                 chromium = playwright.chromium
                 self.browser_context = await self.launch_browser(
@@ -138,7 +138,7 @@ class DouYinCrawler(AbstractCrawler):
 
                 page += 1
                 if "data" not in posts_res:
-                    utils.logger.error(f"[DouYinCrawler.search] search douyin keyword: {keyword} failed，账号也许被风控了。")
+                    utils.logger.error(f"[DouYinCrawler.search] search douyin keyword: {keyword} failed, account may have been restricted.")
                     break
                 dy_search_id = posts_res.get("extra", {}).get("logid", "")
                 for post_item in posts_res.get("data"):
@@ -163,12 +163,12 @@ class DouYinCrawler(AbstractCrawler):
             try:
                 video_info = parse_video_info_from_url(video_url)
 
-                # 处理短链接
+                # Handle short links
                 if video_info.url_type == "short":
                     utils.logger.info(f"[DouYinCrawler.get_specified_awemes] Resolving short link: {video_url}")
                     resolved_url = await self.dy_client.resolve_short_url(video_url)
                     if resolved_url:
-                        # 从解析后的URL中提取视频ID
+                        # Extract video ID from resolved URL
                         video_info = parse_video_info_from_url(resolved_url)
                         utils.logger.info(f"[DouYinCrawler.get_specified_awemes] Short link resolved to aweme ID: {video_info.aweme_id}")
                     else:
@@ -225,7 +225,7 @@ class DouYinCrawler(AbstractCrawler):
     async def get_comments(self, aweme_id: str, semaphore: asyncio.Semaphore) -> None:
         async with semaphore:
             try:
-                # 将关键词列表传递给 get_aweme_all_comments 方法
+                # Pass keyword list to get_aweme_all_comments method
                 # Use fixed crawling interval
                 crawl_interval = config.CRAWLER_MAX_SLEEP_SEC
                 await self.dy_client.get_aweme_all_comments(
@@ -334,7 +334,7 @@ class DouYinCrawler(AbstractCrawler):
         headless: bool = True,
     ) -> BrowserContext:
         """
-        使用CDP模式启动浏览器
+        Launch browser using CDP mode
         """
         try:
             self.cdp_manager = CDPBrowserManager()
@@ -345,24 +345,24 @@ class DouYinCrawler(AbstractCrawler):
                 headless=headless,
             )
 
-            # 添加反检测脚本
+            # Add anti-detection scripts
             await self.cdp_manager.add_stealth_script()
 
-            # 显示浏览器信息
+            # Display browser information
             browser_info = await self.cdp_manager.get_browser_info()
-            utils.logger.info(f"[DouYinCrawler] CDP浏览器信息: {browser_info}")
+            utils.logger.info(f"[DouYinCrawler] CDP browser info: {browser_info}")
 
             return browser_context
 
         except Exception as e:
-            utils.logger.error(f"[DouYinCrawler] CDP模式启动失败，回退到标准模式: {e}")
-            # 回退到标准模式
+            utils.logger.error(f"[DouYinCrawler] CDP mode launch failed, falling back to standard mode: {e}")
+            # Fallback to standard mode
             chromium = playwright.chromium
             return await self.launch_browser(chromium, playwright_proxy, user_agent, headless)
 
     async def close(self) -> None:
         """Close browser context"""
-        # 如果使用CDP模式，需要特殊处理
+        # If using CDP mode, need special handling
         if self.cdp_manager:
             await self.cdp_manager.cleanup()
             self.cdp_manager = None
@@ -372,19 +372,19 @@ class DouYinCrawler(AbstractCrawler):
 
     async def get_aweme_media(self, aweme_item: Dict):
         """
-        获取抖音媒体，自动判断媒体类型是短视频还是帖子图片并下载
+        Get Douyin media, automatically determine media type (short video or post images) and download
 
         Args:
-            aweme_item (Dict): 抖音作品详情
+            aweme_item (Dict): Douyin work details
         """
         if not config.ENABLE_GET_MEIDAS:
             utils.logger.info(f"[DouYinCrawler.get_aweme_media] Crawling image mode is not enabled")
             return
-        # 笔记 urls 列表，若为短视频类型则返回为空列表
+        # Note urls list, returns empty list if it's a short video type
         note_download_url: List[str] = douyin_store._extract_note_image_list(aweme_item)
-        # 视频 url，永远存在，但为短视频类型时的文件其实是音频文件
+        # Video url, always exists, but for short video type the file is actually an audio file
         video_download_url: str = douyin_store._extract_video_download_url(aweme_item)
-        # TODO: 抖音并没采用音视频分离的策略，故音频可从原视频中分离，暂不提取
+        # TODO: Douyin does not use audio-video separation strategy, so audio can be extracted from original video, not extracting for now
         if note_download_url:
             await self.get_aweme_images(aweme_item)
         else:
@@ -395,12 +395,12 @@ class DouYinCrawler(AbstractCrawler):
         get aweme images. please use get_aweme_media
         
         Args:
-            aweme_item (Dict): 抖音作品详情
+            aweme_item (Dict): Douyin work details
         """
         if not config.ENABLE_GET_MEIDAS:
             return
         aweme_id = aweme_item.get("aweme_id")
-        # 笔记 urls 列表，若为短视频类型则返回为空列表
+        # Note urls list, returns empty list if it's a short video type
         note_download_url: List[str] = douyin_store._extract_note_image_list(aweme_item)
 
         if not note_download_url:
@@ -422,13 +422,13 @@ class DouYinCrawler(AbstractCrawler):
         get aweme videos. please use get_aweme_media
 
         Args:
-            aweme_item (Dict): 抖音作品详情
+            aweme_item (Dict): Douyin work details
         """
         if not config.ENABLE_GET_MEIDAS:
             return
         aweme_id = aweme_item.get("aweme_id")
 
-        # 视频 url，永远存在，但为短视频类型时的文件其实是音频文件
+        # Video url, always exists, but for short video type the file is actually an audio file
         video_download_url: str = douyin_store._extract_video_download_url(aweme_item)
 
         if not video_download_url:

@@ -33,12 +33,12 @@ class TieBaExtractor:
     @staticmethod
     def extract_search_note_list(page_content: str) -> List[TiebaNote]:
         """
-        提取贴吧帖子列表，这里提取的关键词搜索结果页的数据，还缺少帖子的回复数和回复页等数据
+        Extract Tieba post list, this extracts data from keyword search results page, still missing post reply count and reply page data
         Args:
-            page_content: 页面内容的HTML字符串
+            page_content: HTML string of page content
 
         Returns:
-            包含帖子信息的字典列表
+            List of dictionaries containing post information
         """
         xpath_selector = "//div[@class='s_post']"
         post_list = Selector(text=page_content).xpath(xpath_selector)
@@ -62,7 +62,7 @@ class TieBaExtractor:
 
     def extract_tieba_note_list(self, page_content: str) -> List[TiebaNote]:
         """
-        提取贴吧帖子列表
+        Extract Tieba post list
         Args:
             page_content:
 
@@ -97,7 +97,7 @@ class TieBaExtractor:
 
     def extract_note_detail(self, page_content: str) -> TiebaNote:
         """
-        提取贴吧帖子详情
+        Extract Tieba post details
         Args:
             page_content:
 
@@ -108,10 +108,10 @@ class TieBaExtractor:
         first_floor_selector = content_selector.xpath("//div[@class='p_postlist'][1]")
         only_view_author_link = content_selector.xpath("//*[@id='lzonly_cntn']/@href").get(default='').strip()
         note_id = only_view_author_link.split("?")[0].split("/")[-1]
-        # 帖子回复数、回复页数
+        # Post reply count, reply page count
         thread_num_infos = content_selector.xpath(
             "//div[@id='thread_theme_5']//li[@class='l_reply_num']//span[@class='red']")
-        # IP地理位置、发表时间
+        # IP location, publish time
         other_info_content = content_selector.xpath(".//div[@class='post-tail-wrap']").get(default="").strip()
         ip_location, publish_time = self.extract_ip_and_pub_time(other_info_content)
         note = TiebaNote(note_id=note_id, title=content_selector.xpath("//title/text()").get(default='').strip(),
@@ -134,7 +134,7 @@ class TieBaExtractor:
 
     def extract_tieba_note_parment_comments(self, page_content: str, note_id: str) -> List[TiebaComment]:
         """
-        提取贴吧帖子一级评论
+        Extract Tieba post first-level comments
         Args:
             page_content:
             note_id:
@@ -171,7 +171,7 @@ class TieBaExtractor:
 
     def extract_tieba_note_sub_comments(self, page_content: str, parent_comment: TiebaComment) -> List[TiebaComment]:
         """
-        提取贴吧帖子二级评论
+        Extract Tieba post second-level comments
         Args:
             page_content:
             parent_comment:
@@ -206,7 +206,7 @@ class TieBaExtractor:
 
     def extract_creator_info(self, html_content: str) -> TiebaCreator:
         """
-        提取贴吧创作者信息
+        Extract Tieba creator information
         Args:
             html_content:
 
@@ -242,7 +242,7 @@ class TieBaExtractor:
         html_content: str
     ) -> List[str]:
         """
-        提取贴吧创作者主页的帖子列表
+        Extract post list from Tieba creator homepage
         Args:
             html_content:
 
@@ -262,7 +262,7 @@ class TieBaExtractor:
 
     def extract_ip_and_pub_time(self, html_content: str) -> Tuple[str, str]:
         """
-        提取IP位置和发布时间
+        Extract IP location and publish time
         Args:
             html_content:
 
@@ -277,7 +277,7 @@ class TieBaExtractor:
     @staticmethod
     def extract_ip(html_content: str) -> str:
         """
-        提取IP
+        Extract IP
         Args:
             html_content:
 
@@ -292,7 +292,7 @@ class TieBaExtractor:
     @staticmethod
     def extract_gender(html_content: str) -> str:
         """
-        提取性别
+        Extract gender
         Args:
             html_content:
 
@@ -300,15 +300,15 @@ class TieBaExtractor:
 
         """
         if GENDER_MALE in html_content:
-            return '男'
+            return 'Male'
         elif GENDER_FEMALE in html_content:
-            return '女'
-        return '未知'
+            return 'Female'
+        return 'Unknown'
 
     @staticmethod
     def extract_follow_and_fans(selectors: List[Selector]) -> Tuple[str, str]:
         """
-        提取关注数和粉丝数
+        Extract follow count and fan count
         Args:
             selectors:
 
@@ -336,7 +336,7 @@ class TieBaExtractor:
     @staticmethod
     def extract_data_field_value(selector: Selector) -> Dict:
         """
-        提取data-field的值
+        Extract data-field value
         Args:
             selector:
 
@@ -347,11 +347,11 @@ class TieBaExtractor:
         if not data_field_value or data_field_value == "{}":
             return {}
         try:
-            # 先使用 html.unescape 处理转义字符 再json.loads 将 JSON 字符串转换为 Python 字典
+            # First use html.unescape to process escape characters, then json.loads to convert JSON string to Python dictionary
             unescaped_json_str = html.unescape(data_field_value)
             data_field_dict_value = json.loads(unescaped_json_str)
         except Exception as ex:
-            print(f"extract_data_field_value，错误信息：{ex}, 尝试使用其他方式解析")
+            print(f"extract_data_field_value, error: {ex}, trying other parsing method")
             data_field_dict_value = {}
         return data_field_dict_value
 

@@ -14,27 +14,27 @@ from typing import NamedTuple
 
 
 class FeedType(Enum):
-    # 推荐
+    # Recommended
     RECOMMEND = "homefeed_recommend"
-    # 穿搭
+    # Fashion
     FASION = "homefeed.fashion_v3"
-    # 美食
+    # Food
     FOOD = "homefeed.food_v3"
-    # 彩妆
+    # Cosmetics
     COSMETICS = "homefeed.cosmetics_v3"
-    # 影视
+    # Movies & TV
     MOVIE = "homefeed.movie_and_tv_v3"
-    # 职场
+    # Career
     CAREER = "homefeed.career_v3"
-    # 情感
+    # Emotion
     EMOTION = "homefeed.love_v3"
-    # 家居
+    # Home
     HOURSE = "homefeed.household_product_v3"
-    # 游戏
+    # Gaming
     GAME = "homefeed.gaming_v3"
-    # 旅行
+    # Travel
     TRAVEL = "homefeed.travel_v3"
-    # 健身
+    # Fitness
     FITNESS = "homefeed.fitness_v3"
 
 

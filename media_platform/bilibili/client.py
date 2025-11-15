@@ -34,7 +34,7 @@ class BilibiliClient(AbstractApiClient):
 
     def __init__(
         self,
-        timeout=60,  # 若开启爬取媒体选项，b 站的长视频需要更久的超时时间
+        timeout=60,  # If media crawling is enabled, Bilibili long videos require longer timeout
         proxy=None,
         *,
         headers: Dict[str, str],
@@ -63,8 +63,8 @@ class BilibiliClient(AbstractApiClient):
 
     async def pre_request_data(self, req_data: Dict) -> Dict:
         """
-        发送请求进行请求参数签名
-        需要从 localStorage 拿 wbi_img_urls 这参数，值如下：
+        Send request to sign request parameters
+        Need to get wbi_img_urls parameter from localStorage, value example:
         https://i0.hdslb.com/bfs/wbi/7cd084941338484aae1ad9425b84077c.png-https://i0.hdslb.com/bfs/wbi/4932caff0ff746eab6f01bf08b70ac45.png
         :param req_data:
         :return:
@@ -76,7 +76,7 @@ class BilibiliClient(AbstractApiClient):
 
     async def get_wbi_keys(self) -> Tuple[str, str]:
         """
-        获取最新的 img_key 和 sub_key
+        Get latest img_key and sub_key
         :return:
         """
         local_storage = await self.playwright_page.evaluate("() => window.localStorage")
@@ -140,13 +140,13 @@ class BilibiliClient(AbstractApiClient):
         pubtime_end_s: int = 0,
     ) -> Dict:
         """
-        KuaiShou web search api
-        :param keyword: 搜索关键词
-        :param page: 分页参数具体第几页
-        :param page_size: 每一页参数的数量
-        :param order: 搜索结果排序，默认位综合排序
-        :param pubtime_begin_s: 发布时间开始时间戳
-        :param pubtime_end_s: 发布时间结束时间戳
+        Bilibili web search api
+        :param keyword: Search keyword
+        :param page: Page number for pagination
+        :param page_size: Number of items per page
+        :param order: Search result sorting, default is comprehensive sorting
+        :param pubtime_begin_s: Publish time start timestamp
+        :param pubtime_end_s: Publish time end timestamp
         :return:
         """
         uri = "/x/web-interface/wbi/search/type"
@@ -163,13 +163,13 @@ class BilibiliClient(AbstractApiClient):
 
     async def get_video_info(self, aid: Union[int, None] = None, bvid: Union[str, None] = None) -> Dict:
         """
-        Bilibli web video detail api, aid 和 bvid任选一个参数
-        :param aid: 稿件avid
-        :param bvid: 稿件bvid
+        Bilibili web video detail api, either aid or bvid parameter
+        :param aid: Video avid
+        :param bvid: Video bvid
         :return:
         """
         if not aid and not bvid:
-            raise ValueError("请提供 aid 或 bvid 中的至少一个参数")
+            raise ValueError("Please provide at least one parameter: aid or bvid")
 
         uri = "/x/web-interface/view/detail"
         params = dict()
@@ -181,13 +181,13 @@ class BilibiliClient(AbstractApiClient):
 
     async def get_video_play_url(self, aid: int, cid: int) -> Dict:
         """
-        Bilibli web video play url api
-        :param aid: 稿件avid
+        Bilibili web video play url api
+        :param aid: Video avid
         :param cid: cid
         :return:
         """
         if not aid or not cid or aid <= 0 or cid <= 0:
-            raise ValueError("aid 和 cid 必须存在")
+            raise ValueError("aid and cid must exist")
         uri = "/x/player/wbi/playurl"
         qn_value = getattr(config, "BILI_QN", 80)
         params = {
@@ -214,7 +214,7 @@ class BilibiliClient(AbstractApiClient):
                 )
                 return None
             except httpx.HTTPError as exc:  # some wrong when call httpx.request method, such as connection error, client error, server error or response status code is not 2xx
-                utils.logger.error(f"[BilibiliClient.get_video_media] {exc.__class__.__name__} for {exc.request.url} - {exc}")  # 保留原始异常类型名称，以便开发者调试
+                utils.logger.error(f"[BilibiliClient.get_video_media] {exc.__class__.__name__} for {exc.request.url} - {exc}")  # Preserve original exception type name for developer debugging
                 return None
 
     async def get_video_comments(
@@ -224,9 +224,9 @@ class BilibiliClient(AbstractApiClient):
         next: int = 0,
     ) -> Dict:
         """get video comments
-        :param video_id: 视频 ID
-        :param order_mode: 排序方式
-        :param next: 评论页选择
+        :param video_id: Video ID
+        :param order_mode: Sort mode
+        :param next: Comment page selection
         :return:
         """
         uri = "/x/v2/reply/wbi/main"
@@ -247,7 +247,7 @@ class BilibiliClient(AbstractApiClient):
         :param crawl_interval:
         :param is_fetch_sub_comments:
         :param callback:
-        max_count: 一次笔记爬取的最大评论数量
+        max_count: Maximum number of comments to crawl for one note
 
         :return:
         """
@@ -280,7 +280,7 @@ class BilibiliClient(AbstractApiClient):
 
             comment_list: List[Dict] = comments_res.get("replies", [])
 
-            # 检查 is_end 和 next 是否存在
+            # Check if is_end and next exist
             if "is_end" not in cursor_info or "next" not in cursor_info:
                 utils.logger.warning(f"[BilibiliClient.get_video_all_comments] 'is_end' or 'next' not in cursor for video_id: {video_id}. Assuming end of comments.")
                 is_end = True
@@ -298,7 +298,7 @@ class BilibiliClient(AbstractApiClient):
                         {await self.get_video_all_level_two_comments(video_id, comment_id, CommentOrderType.DEFAULT, 10, crawl_interval, callback)}
             if len(result) + len(comment_list) > max_count:
                 comment_list = comment_list[:max_count - len(result)]
-            if callback:  # 如果有回调函数，就执行回调函数
+            if callback:  # If callback function exists, execute it
                 await callback(video_id, comment_list)
             await asyncio.sleep(crawl_interval)
             if not is_fetch_sub_comments:
@@ -317,10 +317,10 @@ class BilibiliClient(AbstractApiClient):
     ) -> Dict:
         """
         get video all level two comments for a level one comment
-        :param video_id: 视频 ID
-        :param level_one_comment_id: 一级评论 ID
+        :param video_id: Video ID
+        :param level_one_comment_id: First-level comment ID
         :param order_mode:
-        :param ps: 一页评论数
+        :param ps: Number of comments per page
         :param crawl_interval:
         :param callback:
         :return:
@@ -330,7 +330,7 @@ class BilibiliClient(AbstractApiClient):
         while True:
             result = await self.get_video_level_two_comments(video_id, level_one_comment_id, pn, ps, order_mode)
             comment_list: List[Dict] = result.get("replies", [])
-            if callback:  # 如果有回调函数，就执行回调函数
+            if callback:  # If callback function exists, execute it
                 await callback(video_id, comment_list)
             await asyncio.sleep(crawl_interval)
             if (int(result["page"]["count"]) <= pn * ps):
@@ -347,9 +347,9 @@ class BilibiliClient(AbstractApiClient):
         order_mode: CommentOrderType,
     ) -> Dict:
         """get video level two comments
-        :param video_id: 视频 ID
-        :param level_one_comment_id: 一级评论 ID
-        :param order_mode: 排序方式
+        :param video_id: Video ID
+        :param level_one_comment_id: First-level comment ID
+        :param order_mode: Sort mode
 
         :return:
         """
@@ -367,10 +367,10 @@ class BilibiliClient(AbstractApiClient):
 
     async def get_creator_videos(self, creator_id: str, pn: int, ps: int = 30, order_mode: SearchOrderType = SearchOrderType.LAST_PUBLISH) -> Dict:
         """get all videos for a creator
-        :param creator_id: 创作者 ID
-        :param pn: 页数
-        :param ps: 一页视频数
-        :param order_mode: 排序方式
+        :param creator_id: Creator ID
+        :param pn: Page number
+        :param ps: Number of videos per page
+        :param order_mode: Sort mode
 
         :return:
         """
@@ -386,7 +386,7 @@ class BilibiliClient(AbstractApiClient):
     async def get_creator_info(self, creator_id: int) -> Dict:
         """
         get creator info
-        :param creator_id: 作者 ID
+        :param creator_id: Creator ID
         """
         uri = "/x/space/wbi/acc/info"
         post_data = {
@@ -402,9 +402,9 @@ class BilibiliClient(AbstractApiClient):
     ) -> Dict:
         """
         get creator fans
-        :param creator_id: 创作者 ID
-        :param pn: 开始页数
-        :param ps: 每页数量
+        :param creator_id: Creator ID
+        :param pn: Starting page number
+        :param ps: Number per page
         :return:
         """
         uri = "/x/relation/fans"
@@ -424,9 +424,9 @@ class BilibiliClient(AbstractApiClient):
     ) -> Dict:
         """
         get creator followings
-        :param creator_id: 创作者 ID
-        :param pn: 开始页数
-        :param ps: 每页数量
+        :param creator_id: Creator ID
+        :param pn: Starting page number
+        :param ps: Number per page
         :return:
         """
         uri = "/x/relation/followings"
@@ -440,9 +440,9 @@ class BilibiliClient(AbstractApiClient):
 
     async def get_creator_dynamics(self, creator_id: int, offset: str = ""):
         """
-        get creator comments
-        :param creator_id: 创作者 ID
-        :param offset: 发送请求所需参数
+        get creator dynamics
+        :param creator_id: Creator ID
+        :param offset: Parameter required for sending request
         :return:
         """
         uri = "/x/polymer/web-dynamic/v1/feed/space"
@@ -466,9 +466,9 @@ class BilibiliClient(AbstractApiClient):
         :param creator_info:
         :param crawl_interval:
         :param callback:
-        :param max_count: 一个up主爬取的最大粉丝数量
+        :param max_count: Maximum number of fans to crawl for one UP creator
 
-        :return: up主粉丝数列表
+        :return: List of UP creator fans
         """
         creator_id = creator_info["id"]
         result = []
@@ -480,7 +480,7 @@ class BilibiliClient(AbstractApiClient):
             pn += 1
             if len(result) + len(fans_list) > max_count:
                 fans_list = fans_list[:max_count - len(result)]
-            if callback:  # 如果有回调函数，就执行回调函数
+            if callback:  # If callback function exists, execute it
                 await callback(creator_info, fans_list)
             await asyncio.sleep(crawl_interval)
             if not fans_list:
@@ -500,9 +500,9 @@ class BilibiliClient(AbstractApiClient):
         :param creator_info:
         :param crawl_interval:
         :param callback:
-        :param max_count: 一个up主爬取的最大关注者数量
+        :param max_count: Maximum number of followings to crawl for one UP creator
 
-        :return: up主关注者列表
+        :return: List of UP creator followings
         """
         creator_id = creator_info["id"]
         result = []
@@ -514,7 +514,7 @@ class BilibiliClient(AbstractApiClient):
             pn += 1
             if len(result) + len(followings_list) > max_count:
                 followings_list = followings_list[:max_count - len(result)]
-            if callback:  # 如果有回调函数，就执行回调函数
+            if callback:  # If callback function exists, execute it
                 await callback(creator_info, followings_list)
             await asyncio.sleep(crawl_interval)
             if not followings_list:
@@ -534,9 +534,9 @@ class BilibiliClient(AbstractApiClient):
         :param creator_info:
         :param crawl_interval:
         :param callback:
-        :param max_count: 一个up主爬取的最大动态数量
+        :param max_count: Maximum number of dynamics to crawl for one UP creator
 
-        :return: up主关注者列表
+        :return: List of UP creator dynamics
         """
         creator_id = creator_info["id"]
         result = []
